@@ -15,6 +15,8 @@ import PersonalityCard from "../components/PersonalityCard";
 
 import WrappedExperience from "../components/WrappedExperience";
 
+import ShareCard from "../components/ShareCard";
+
 import styles from "../components/Wrapped.module.css";
 
 export default function Home() {
@@ -36,7 +38,7 @@ export default function Home() {
 
   const [repoError, setRepoError] = useState("");
 
-  // Reset dashboard
+  // Reset the application
   function resetDashboard() {
     if (loading) return;
 
@@ -48,7 +50,7 @@ export default function Home() {
     setRepoError("");
   }
 
-  // Fetch contribution analytics
+  // Retrieve contribution data
   async function fetchProfile(
     login: string,
     selectedYear: number
@@ -82,7 +84,7 @@ export default function Home() {
     return data;
   }
 
-  // Fetch repository analytics
+  // Retrieve repository statistics
   async function fetchRepositories(
     login: string
   ): Promise<RepositoryData> {
@@ -286,14 +288,17 @@ export default function Home() {
           </form>
 
           {error && (
-            <p role="alert" className={styles.error}>
+            <p
+              role="alert"
+              className={styles.error}
+            >
               {error}
             </p>
           )}
 
         </section>
 
-        {/* Loading indicator */}
+        {/* Loading state */}
 
         {loading && (
           <div
@@ -310,7 +315,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* Accessibility announcements */}
+        {/* Accessibility */}
 
         <div
           role="status"
@@ -321,7 +326,7 @@ export default function Home() {
             : ""}
         </div>
 
-        {/* NEW: Animated Wrapped experience */}
+        {/* Animated Wrapped experience */}
 
         {profile && repoData && (
           <WrappedExperience
@@ -331,7 +336,7 @@ export default function Home() {
           />
         )}
 
-        {/* Contribution dashboard */}
+        {/* Contribution analytics */}
 
         {profile && (
           <Dashboard data={profile} />
@@ -347,7 +352,7 @@ export default function Home() {
           />
         )}
 
-        {/* Repository errors */}
+        {/* Repository error handling */}
 
         {repoError && (
           <div
@@ -366,12 +371,22 @@ export default function Home() {
           </div>
         )}
 
-        {/* Repository dashboard */}
+        {/* Repository analytics */}
 
         {repoData && (
           <RepositoryAnalytics
             key={repoData.login}
             data={repoData}
+          />
+        )}
+
+        {/* NEW: Downloadable sharing cards */}
+
+        {profile && repoData && (
+          <ShareCard
+            key={`share-${profile.login}-${profile.year}`}
+            profile={profile}
+            repositories={repoData}
           />
         )}
 
@@ -397,6 +412,7 @@ export default function Home() {
         )}
 
       </div>
+
     </main>
   );
 }

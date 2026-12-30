@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "html-to-image": "^2.3.96",
     "motion": "^15.0.4",
     "next": "16.5.3",
     "react": "19.3.1",
