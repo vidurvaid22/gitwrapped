@@ -1,12 +1,16 @@
+import { calculateAnalytics } from "@/lib/analytics";
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
   const username = searchParams.get("username")?.trim();
   const currentYear = new Date().getUTCFullYear();
+
   const year = Number(
     searchParams.get("year") ?? currentYear
   );
 
+  // Validate username
   if (!username) {
     return Response.json(
       { error: "Username is required" },
@@ -14,6 +18,7 @@ export async function GET(request: Request) {
     );
   }
 
+  // Validate year
   if (!Number.isInteger(year) || year < 2008 || year > currentYear) {
     return Response.json(
       { error: "Invalid year" },
@@ -21,6 +26,15 @@ export async function GET(request: Request) {
     );
   }
 
+  // Check GitHub token
+  if (!process.env.GITHUB_TOKEN) {
+    return Response.json(
+      { error: "GitHub token is not configured" },
+      { status: 500 }
+    );
+  }
+
+  // Define contribution date range
   const from = `${year}-01-01T00:00:00Z`;
 
   const to =
@@ -28,6 +42,7 @@ export async function GET(request: Request) {
       ? new Date().toISOString()
       : `${year}-12-31T23:59:59Z`;
 
+  // GitHub GraphQL query
   const query = `
     query (
       $username: String!
@@ -76,6 +91,7 @@ export async function GET(request: Request) {
   `;
 
   try {
+    // Request data from GitHub
     const response = await fetch(
       "https://api.github.com/graphql",
       {
@@ -98,6 +114,7 @@ export async function GET(request: Request) {
 
     const result = await response.json();
 
+    // Handle GitHub API errors
     if (!response.ok) {
       return Response.json(
         { error: "GitHub API request failed" },
@@ -105,6 +122,7 @@ export async function GET(request: Request) {
       );
     }
 
+    // Handle user not found
     if (result.errors?.[0]?.type === "NOT_FOUND") {
       return Response.json(
         { error: "GitHub user not found" },
@@ -112,6 +130,7 @@ export async function GET(request: Request) {
       );
     }
 
+    // Handle GraphQL errors
     if (result.errors?.length) {
       console.error("GraphQL errors:", result.errors);
 
@@ -121,6 +140,7 @@ export async function GET(request: Request) {
       );
     }
 
+    // Validate returned user
     if (!result.data?.user) {
       return Response.json(
         { error: "GitHub user not found" },
@@ -128,13 +148,28 @@ export async function GET(request: Request) {
       );
     }
 
+    // Extract user data
+    const user = result.data.user;
+
+    // Extract contribution weeks
+    const weeks =
+      user.contributionsCollection.contributionCalendar.weeks;
+
+    // Run our analytics engine
+    const analytics = calculateAnalytics(weeks, year);
+
+    // Return profile, contribution data and calculated analytics
     return Response.json({
-      ...result.data.user,
+      ...user,
       year,
+      analytics,
     });
-  } catch {
+
+  } catch (error) {
+    console.error("GitWrapped API error:", error);
+
     return Response.json(
-      { error: "Unable to connect to GitHub" },
+      { error: "Unable to retrieve GitHub data" },
       { status: 502 }
     );
   }
