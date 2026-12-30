@@ -1,0 +1,83 @@
+name: GitWrapped CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitwrapped-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-checks:
+    name: Lint, typecheck, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      CI: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Validate TypeScript
+        run: npm run typecheck
+
+      - name: Run automated tests
+        run: npm run test:coverage
+
+      - name: Display coverage summary
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            node -e "
+              const fs = require('fs');
+              const report = JSON.parse(
+                fs.readFileSync(
+                  'coverage/coverage-summary.json',
+                  'utf8'
+                )
+              );
+
+              const coverage = report.total;
+
+              const rows = [
+                '## GitWrapped Test Coverage',
+                '',
+                '| Metric | Coverage |',
+                '| --- | --- |',
+                '| Statements | ' + coverage.statements.pct + '% |',
+                '| Branches | ' + coverage.branches.pct + '% |',
+                '| Functions | ' + coverage.functions.pct + '% |',
+                '| Lines | ' + coverage.lines.pct + '% |'
+              ];
+
+              fs.appendFileSync(
+                process.env.GITHUB_STEP_SUMMARY,
+                rows.join('\n') + '\n'
+              );
+            "
+          fi
+
+      - name: Build production application
+        run: npm run build
