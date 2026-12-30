@@ -13,12 +13,15 @@ import RepositoryAnalytics, {
 
 import PersonalityCard from "../components/PersonalityCard";
 
+import WrappedExperience from "../components/WrappedExperience";
+
 import styles from "../components/Wrapped.module.css";
 
 export default function Home() {
   const currentYear = new Date().getUTCFullYear();
 
   const [year, setYear] = useState(currentYear);
+
   const [username, setUsername] = useState("");
 
   const [profile, setProfile] =
@@ -28,7 +31,9 @@ export default function Home() {
     useState<RepositoryData | null>(null);
 
   const [loading, setLoading] = useState(false);
+
   const [error, setError] = useState("");
+
   const [repoError, setRepoError] = useState("");
 
   // Reset dashboard
@@ -43,7 +48,7 @@ export default function Home() {
     setRepoError("");
   }
 
-  // Fetch yearly contribution analytics
+  // Fetch contribution analytics
   async function fetchProfile(
     login: string,
     selectedYear: number
@@ -77,7 +82,7 @@ export default function Home() {
     return data;
   }
 
-  // Fetch current repository data
+  // Fetch repository analytics
   async function fetchRepositories(
     login: string
   ): Promise<RepositoryData> {
@@ -126,7 +131,6 @@ export default function Home() {
     setRepoData(null);
 
     try {
-      // Send API requests concurrently
       const [profileResult, repositoryResult] =
         await Promise.allSettled([
           fetchProfile(login, year),
@@ -159,9 +163,11 @@ export default function Home() {
 
   return (
     <main className={styles.shell}>
+
       <div className={styles.wrap}>
 
         {/* Navigation */}
+
         <header className={styles.top}>
 
           <Link
@@ -179,6 +185,7 @@ export default function Home() {
         </header>
 
         {/* Landing page */}
+
         <section
           className={
             profile || repoData
@@ -189,6 +196,7 @@ export default function Home() {
 
           {!profile && !repoData && (
             <>
+
               <div
                 className={styles.signal}
                 aria-hidden="true"
@@ -215,14 +223,17 @@ export default function Home() {
                 Discover your coding patterns, favorite
                 languages and developer personality.
               </p>
+
             </>
           )}
 
           {/* Search form */}
+
           <form
             onSubmit={generate}
             className={styles.form}
           >
+
             <input
               aria-label="GitHub username"
               placeholder="GitHub username"
@@ -245,6 +256,7 @@ export default function Home() {
                 setYear(Number(event.target.value))
               }
             >
+
               {Array.from(
                 { length: currentYear - 2007 },
                 (_, i) => (
@@ -256,6 +268,7 @@ export default function Home() {
                   </option>
                 )
               )}
+
             </select>
 
             <button
@@ -269,6 +282,7 @@ export default function Home() {
                 ? "Generating..."
                 : "Generate Wrapped →"}
             </button>
+
           </form>
 
           {error && (
@@ -276,35 +290,55 @@ export default function Home() {
               {error}
             </p>
           )}
+
         </section>
 
         {/* Loading indicator */}
+
         {loading && (
           <div
             role="status"
             className="mt-10 flex flex-col items-center justify-center gap-4"
           >
+
             <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-emerald-950 border-t-emerald-400" />
 
             <p className="text-sm text-zinc-400">
-              Analyzing your GitHub activity...
+              Preparing your GitWrapped experience...
             </p>
+
           </div>
         )}
 
-        {/* Accessibility */}
-        <div role="status" className={styles.sr}>
+        {/* Accessibility announcements */}
+
+        <div
+          role="status"
+          className={styles.sr}
+        >
           {profile
             ? `Showing ${profile.login} for ${profile.year}`
             : ""}
         </div>
 
+        {/* NEW: Animated Wrapped experience */}
+
+        {profile && repoData && (
+          <WrappedExperience
+            key={`wrapped-${profile.login}-${profile.year}`}
+            profile={profile}
+            repositories={repoData}
+          />
+        )}
+
         {/* Contribution dashboard */}
+
         {profile && (
           <Dashboard data={profile} />
         )}
 
         {/* Developer personality */}
+
         {profile && repoData && (
           <PersonalityCard
             key={`${profile.login}-${profile.year}`}
@@ -313,12 +347,14 @@ export default function Home() {
           />
         )}
 
-        {/* Repository error handling */}
+        {/* Repository errors */}
+
         {repoError && (
           <div
             role="alert"
             className="mt-8 rounded-2xl border border-red-900 bg-red-950/30 p-5 text-sm text-red-300"
           >
+
             <p className="font-semibold">
               Repository analytics unavailable
             </p>
@@ -326,10 +362,12 @@ export default function Home() {
             <p className="mt-2">
               {repoError}
             </p>
+
           </div>
         )}
 
-        {/* Repository analytics */}
+        {/* Repository dashboard */}
+
         {repoData && (
           <RepositoryAnalytics
             key={repoData.login}
@@ -338,6 +376,7 @@ export default function Home() {
         )}
 
         {/* Footer */}
+
         {(profile || repoData) && (
           <footer className="mt-14 border-t border-[#25322e] py-8 text-center">
 
