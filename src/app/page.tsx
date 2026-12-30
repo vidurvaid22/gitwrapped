@@ -11,6 +11,8 @@ import RepositoryAnalytics, {
   type RepositoryData,
 } from "../components/RepositoryAnalytics";
 
+import PersonalityCard from "../components/PersonalityCard";
+
 import styles from "../components/Wrapped.module.css";
 
 export default function Home() {
@@ -29,7 +31,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [repoError, setRepoError] = useState("");
 
-  // Reset dashboard when clicking the logo
+  // Reset dashboard
   function resetDashboard() {
     if (loading) return;
 
@@ -41,7 +43,7 @@ export default function Home() {
     setRepoError("");
   }
 
-  // Fetch contribution analytics
+  // Fetch yearly contribution analytics
   async function fetchProfile(
     login: string,
     selectedYear: number
@@ -75,7 +77,7 @@ export default function Home() {
     return data;
   }
 
-  // Fetch repository analytics
+  // Fetch current repository data
   async function fetchRepositories(
     login: string
   ): Promise<RepositoryData> {
@@ -107,7 +109,7 @@ export default function Home() {
     return data;
   }
 
-  // Generate dashboard
+  // Generate GitWrapped
   async function generate(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -124,6 +126,7 @@ export default function Home() {
     setRepoData(null);
 
     try {
+      // Send API requests concurrently
       const [profileResult, repositoryResult] =
         await Promise.allSettled([
           fetchProfile(login, year),
@@ -160,6 +163,7 @@ export default function Home() {
 
         {/* Navigation */}
         <header className={styles.top}>
+
           <Link
             href="/"
             className={styles.logo}
@@ -171,6 +175,7 @@ export default function Home() {
           <span className={styles.kicker}>
             GitHub / Annual recap
           </span>
+
         </header>
 
         {/* Landing page */}
@@ -181,6 +186,7 @@ export default function Home() {
               : styles.intro
           }
         >
+
           {!profile && !repoData && (
             <>
               <div
@@ -207,7 +213,7 @@ export default function Home() {
 
               <p>
                 Discover your coding patterns, favorite
-                languages and most productive days.
+                languages and developer personality.
               </p>
             </>
           )}
@@ -281,7 +287,7 @@ export default function Home() {
             <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-emerald-950 border-t-emerald-400" />
 
             <p className="text-sm text-zinc-400">
-              Analyzing contributions and repositories...
+              Analyzing your GitHub activity...
             </p>
           </div>
         )}
@@ -298,7 +304,16 @@ export default function Home() {
           <Dashboard data={profile} />
         )}
 
-        {/* Repository error */}
+        {/* Developer personality */}
+        {profile && repoData && (
+          <PersonalityCard
+            key={`${profile.login}-${profile.year}`}
+            profile={profile}
+            repositories={repoData}
+          />
+        )}
+
+        {/* Repository error handling */}
         {repoError && (
           <div
             role="alert"
@@ -325,6 +340,7 @@ export default function Home() {
         {/* Footer */}
         {(profile || repoData) && (
           <footer className="mt-14 border-t border-[#25322e] py-8 text-center">
+
             <p className="text-sm text-zinc-500">
               Built with Next.js, TypeScript and GitHub GraphQL
             </p>
@@ -337,8 +353,10 @@ export default function Home() {
             >
               View on GitHub ↗
             </a>
+
           </footer>
         )}
+
       </div>
     </main>
   );
